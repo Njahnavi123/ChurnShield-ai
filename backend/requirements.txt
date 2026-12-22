@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+python-multipart
+groq
+python-dotenv
+joblib
+pandas
+scikit-learn
+xgboost
+httpx

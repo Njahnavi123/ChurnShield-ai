@@ -1,0 +1,22 @@
+# Secrets & Environment Variables (NEVER push!)
+.env
+backend/.env
+frontend/.env
+
+# Python Virtual Environment & Cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Node & Vite Build Artifacts
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# Temporary Test Audio & OS Files
+*.wav
+*.mp3
+.DS_Store
+Thumbs.db

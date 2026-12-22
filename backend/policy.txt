@@ -1,0 +1,388 @@
+CHURNSHIELD SUPPORT & RETENTION POLICY HANDBOOK
+Version 3.0 | Internal use only | Applies to all Support Agents, Support Managers and Customer Success Leads
+
+This handbook is the single source of truth for refunds, credits, discounts, escalations and retention offers. Every section has an ID (for example, 4.2) so answers can cite the exact rule used. If a situation is not covered here, the agent must escalate to a Support Manager and must not invent a policy.
+
+==================================================
+SECTION 1: PLANS, PRICING AND DEFINITIONS
+==================================================
+
+1.1 Plans
+- Basic: USD 29 per month list price. Up to 5 seats. Email support only. First response target: 24 hours. No SLA uptime guarantee.
+- Pro: USD 99 per month list price. Up to 25 seats. Email and chat support. First response target: 8 hours. Uptime SLA of 99.5 percent per calendar month.
+- Enterprise: USD 349 per month list price. Unlimited seats. Email, chat and phone support with a named Customer Success Lead. First response target: 1 hour. Uptime SLA of 99.9 percent per calendar month.
+
+1.2 Billing cycles
+- Monthly plans are billed on the same calendar day each month.
+- Annual plans are billed once per year and receive a 15 percent discount compared with 12 monthly payments.
+- A customer's "billing period" is the monthly or annual cycle for which they were last charged.
+
+1.3 Definitions
+- Duplicate charge: two or more successful charges for the same plan and the same billing period.
+- Platform-caused failure: a failed payment, outage or error caused by ChurnShield systems, not by the customer's bank, card or network.
+- Customer-caused failure: expired card, insufficient funds, bank decline, incorrect billing details.
+- Downtime: a period when the core web application or API is unavailable for the customer, as confirmed on the internal status page. Scheduled maintenance announced at least 48 hours in advance is NOT downtime.
+- Tenure: number of full months since the customer's first paid invoice.
+- Churn Risk Score: the model's predicted probability (0 to 100 percent) that the customer will cancel within 60 days.
+- Credit: a balance applied to the customer's next invoice. Credits have no cash value and cannot be withdrawn.
+- Refund: money returned to the original payment method. Refunds take 5 to 10 business days to appear.
+- Goodwill gesture: a discretionary credit or free period offered to repair a relationship, not required by any rule.
+
+==================================================
+SECTION 2: AUTHORITY MATRIX (WHO CAN APPROVE WHAT)
+==================================================
+
+2.1 Support Agent (no approval needed)
+- Refund of a verified duplicate charge, any amount.
+- Downtime credits under Section 5.
+- Waiving a late fee caused by a platform failure.
+- One goodwill credit up to 5 percent of one month's charge per customer per 12 months.
+- Retention discount on Basic plan under Section 7.1.
+
+2.2 Support Manager approval required
+- Any refund that is not a duplicate charge.
+- Any refund above USD 150 in total value.
+- Goodwill credits above 5 percent and up to 25 percent of one month's charge.
+- Any offer, refund, credit or discount to an Enterprise customer (see Section 8).
+- Retention discounts above those listed in Section 7.
+- Exceptions to the refund window in Section 4.3.
+- Contract termination without notice.
+
+2.3 Customer Success Lead or Director approval required
+- Any single resolution worth more than USD 500 in total.
+- Credits or refunds above 50 percent of one month's charge on any plan.
+- Custom contract terms, price locks longer than 12 months, or service-level changes.
+- Compensation involving data loss, data breach or security incidents (must also involve Legal).
+
+2.4 Agents must never
+- Promise outcomes that this handbook does not allow.
+- Offer a refund and a retention discount for the same issue at the same time unless Section 7.4 allows it.
+- Share another customer's information.
+- Blame the customer in written replies.
+
+==================================================
+SECTION 3: DUPLICATE AND INCORRECT BILLING
+==================================================
+
+3.1 Duplicate charge
+If a verified duplicate charge exists, the agent must refund the duplicate amount to the original payment method AND add 1 free month of service as an apology. This applies to all plans. No manager approval is needed. The refund must be started within 1 business day of verification.
+
+3.2 Repeated duplicate charges
+If the customer was duplicate-charged 2 or more times in any 6-month period, refund all duplicates, add 2 free months, and escalate to the Support Manager so that billing operations can investigate the root cause.
+
+3.3 Wrong amount charged
+If the customer was charged more than their plan price, refund the difference. If the overcharge was caused by an incorrect seat count or a discount that failed to apply, also add a goodwill credit of 5 percent of one month's charge.
+
+3.4 Charged after cancellation
+If a customer was charged after a confirmed cancellation request that was received before the billing date, refund the full charge and add 1 free month if they decide to stay. If they still want to leave, refund only; no free month applies.
+
+3.5 Unrecognised charge
+If the customer says they do not recognise a charge, first verify the account email, plan and invoice date. If the charge is valid, explain it politely with the invoice details. If invalid, treat as 3.1 or 3.3. Never accuse the customer of fraud.
+
+3.6 Proration
+When a customer upgrades mid-cycle, charge the difference prorated by days remaining. When a customer downgrades mid-cycle, the lower price starts at the next billing date and no refund is given for the current cycle, unless the downgrade was requested due to a platform-caused issue.
+
+==================================================
+SECTION 4: REFUND RULES
+==================================================
+
+4.1 Eligible refund situations
+A refund may be given for: a duplicate charge (Section 3), a charge after cancellation (3.4), a prolonged platform-caused outage (Section 5.4), a feature that was sold as included but is unavailable on the customer's plan, or a first-time customer within the new-customer window (4.2).
+
+4.2 New-customer window
+Customers in their first 14 days since first payment may request a full refund of that first payment, provided they have used less than 50 percent of their plan's usage quota. This applies to Basic and Pro monthly plans. Annual plans have a 30-day window under the same usage condition. Enterprise customers are governed by their contract and Section 8.
+
+4.3 Standard refund window
+For all other refund requests, the issue must have been reported within 60 days of the charge. After 60 days, a refund is not available automatically. The agent may request a manager exception (Section 2.2), and the manager decides case by case. Alternatives that do not require an exception: goodwill credit up to 5 percent, or a plan change.
+
+4.4 Non-refundable situations
+- Customer-caused failures such as forgetting to cancel before renewal, if the renewal happened more than 7 days ago and the account was actively used since.
+- Unused months on an annual plan cancelled after the 30-day window. Instead, the customer may keep access until the annual period ends. A pro-rated refund may be offered only with manager approval.
+- Add-ons or seats already consumed.
+- Charges older than 60 days with no platform-caused error.
+
+4.5 Annual plan refunds
+- Within 30 days and under 50 percent usage: full refund.
+- 31 to 90 days: refund of unused full months at 50 percent value, manager approval required.
+- After 90 days: no refund. Offer a downgrade at renewal or a one-time goodwill credit.
+
+4.6 Partial refunds
+If a customer is only partially eligible, explain exactly which part is refunded and why. Always state the amount and expected arrival time (5 to 10 business days).
+
+4.7 Refund vs credit
+Customers may choose a refund or an equivalent credit. Credits worth 10 percent more than the refund amount may be offered to customers who accept credit instead of cash. This 10 percent bonus can only be applied to refunds under USD 150 and only with customer consent.
+
+==================================================
+SECTION 5: OUTAGES, DOWNTIME AND SLA CREDITS
+==================================================
+
+5.1 How downtime is measured
+Downtime is measured per calendar month using the internal status page. Partial outages (for example only the reporting module) count at 50 percent of their duration unless the customer's primary workflow depends on that module and they can show impact.
+
+5.2 Credits for Basic plan (no SLA)
+Basic has no uptime guarantee, but as a goodwill policy:
+- More than 4 consecutive hours of downtime in a month: credit 5 percent of that month's charge.
+- More than 24 consecutive hours: credit 15 percent.
+
+5.3 Credits for Pro plan (SLA 99.5 percent)
+- Uptime between 99.0 and 99.49 percent: credit 10 percent of the monthly charge.
+- Uptime between 95.0 and 98.99 percent: credit 25 percent.
+- Uptime below 95.0 percent: credit 50 percent.
+Credits are applied to the next invoice. The customer must request SLA credits within 30 days of the end of the affected month, but agents should offer them proactively when the outage was widely reported.
+
+5.4 Credits for Enterprise plan (SLA 99.9 percent)
+- Uptime between 99.5 and 99.89 percent: credit 10 percent.
+- Uptime between 99.0 and 99.49 percent: credit 25 percent.
+- Uptime below 99.0 percent: credit 50 percent AND mandatory escalation to the Customer Success Lead.
+All Enterprise credits need Support Manager approval (Section 8).
+
+5.5 Prolonged outage and right to refund
+If the platform was unavailable for more than 72 hours in a single month, the customer may request a full refund of that month's charge instead of credit, on any plan. This requires Support Manager approval.
+
+5.6 Repeated outages
+If the same customer was affected by 3 or more separate outages in 60 days, escalate to the Support Manager even if each outage was individually credited. This pattern is a strong churn indicator and must be flagged for Customer Success.
+
+5.7 Customer-side connectivity issues
+If investigation shows the problem was on the customer's own network or device, no SLA credit applies. The agent should share the diagnostic result politely and offer help to fix the setup.
+
+==================================================
+SECTION 6: FAILED PAYMENTS AND DUNNING
+==================================================
+
+6.1 Platform-caused payment failure
+If the payment failed because of a ChurnShield error: waive any late fee, retry the payment at no cost, extend the grace period by 7 days, and add a goodwill credit of 5 percent if service was interrupted.
+
+6.2 Customer-caused payment failure
+Standard dunning applies: notice on day 0, retry on day 3 and day 7, service restriction on day 10, suspension on day 14. Agents may extend the grace period by up to 7 days once per 12 months for any plan.
+
+6.3 Three or more failed payments in 30 days
+This is a high-risk account. The agent must offer a payment-plan call, mention alternative payment methods, and notify Customer Success. If the customer shows frustration, escalate to the Support Manager.
+
+6.4 Late fees
+A late fee of USD 5 applies after the grace period ends. It is automatically waived once per 12 months on request and always waived for platform-caused failures.
+
+6.5 Account reactivation
+Suspended accounts can be reactivated by paying the outstanding balance. Data is retained for 60 days after suspension and then deleted permanently.
+
+==================================================
+SECTION 7: RETENTION AND WIN-BACK OFFERS
+==================================================
+
+7.1 Basic plan retention discount
+A Basic customer who requests to cancel or downgrade may be offered 20 percent off for the next 3 months. Usable once per 12 months. No manager approval needed.
+
+7.2 Pro plan retention offers
+A Pro customer who requests to cancel may be offered one of the following (agent picks the best fit, only one):
+- 15 percent off for 3 months,
+- 1 free month plus a 30-minute onboarding or optimisation session,
+- a downgrade to Basic at 20 percent off for 3 months if their usage is low.
+Offers above this need Support Manager approval.
+
+7.3 Win-back for already-cancelled customers
+Customers who cancelled within the last 90 days may be offered 1 free month on return, or 25 percent off for 2 months on a new subscription. Win-back offers require Support Manager approval when the customer cancelled because of a complaint.
+
+7.4 Combining offers
+A refund and a retention offer for the same incident may be combined only when the customer was harmed by a platform error, and the combined total does not exceed 50 percent of one month's charge plus the refund of the actual wrongful charge. All other combinations need Support Manager approval.
+
+7.5 Silent churn signals
+The following behaviours, even when the customer is polite, count as silent churn signals and must trigger a Customer Success notification:
+- asking how to export all data or close the workspace,
+- asking about contract end date, notice period or cancellation terms,
+- asking about downgrading, removing seats or lower plans,
+- asking for usage history or reports that look like preparation to switch tools,
+- mentioning budget review, evaluation of other tools or a competitor,
+- sudden drop in logins or seat usage reported by Customer Success.
+For silent churn signals the agent must respond helpfully (never obstruct export or cancellation), ask one open question about what is not working, and offer a suitable retention option from this section.
+
+7.6 Never obstruct
+Agents must never hide the cancellation process, delay a cancellation, or refuse a data export. Retention offers must be made once, respectfully. If the customer declines, process the cancellation immediately.
+
+==================================================
+SECTION 8: ENTERPRISE CUSTOMERS
+==================================================
+
+8.1 Mandatory escalation
+Any Enterprise customer who requests a refund, threatens to cancel, mentions a competitor, reports a major outage, or whose Churn Risk Score is 75 percent or higher must be escalated to the Support Manager within 1 hour. The Customer Success Lead assigned to the account must be informed at the same time.
+
+8.2 Agent restrictions
+Agents may not promise refunds, credits, discounts or contract changes to Enterprise customers. Agents may acknowledge the issue, apologise, and confirm that a manager will contact the customer within the escalation window.
+
+8.3 Manager authority for Enterprise
+Support Managers may approve:
+- SLA credits per Section 5.4,
+- goodwill credits up to 25 percent of one month's charge,
+- extension of contract renewal dates by up to 30 days,
+- priority engineering review of a reported issue.
+Anything above this needs Customer Success Lead or Director approval (Section 2.3).
+
+8.4 Enterprise renewal risk
+If an Enterprise customer is within 90 days of renewal and has two or more open complaints, the Customer Success Lead must schedule an executive check-in call within 5 business days.
+
+8.5 Enterprise contracts override
+If an Enterprise contract contains terms different from this handbook, the contract takes priority. Agents must check the contract notes on the account before responding.
+
+==================================================
+SECTION 9: CHURN RISK SCORE ACTIONS
+==================================================
+
+9.1 Score bands
+- 0 to 39 percent (Low): handle normally. No special action.
+- 40 to 59 percent (Medium): resolve within normal response times and add a note for Customer Success.
+- 60 to 74 percent (High): prioritise the ticket, respond within half the normal first-response target, and offer a goodwill gesture if the customer has a valid complaint.
+- 75 to 100 percent (Critical): an automatic escalation email is sent to the Support Manager. The ticket must be handled within 2 hours (1 hour for Enterprise). A drafted apology and retention offer must be reviewed by the manager before sending.
+
+9.2 Explaining the score
+When asked why a score is high, the copilot should list the top contributing factors in plain language, for example: repeated failed payments, many tickets in 30 days, short tenure, angry or urgent wording, mention of cancellation or competitors, or polite but suspicious export and downgrade requests. The score is a prediction and not proof; the agent must never tell the customer their score.
+
+9.3 Score overrides
+If an agent believes the score is wrong (for example, a joke or a sarcastic message), they can flag it for review. The manager decides whether to keep or lower the priority.
+
+9.4 Score and policy
+A high churn score never changes what a customer is entitled to. It only changes priority and the speed of response. Refund and credit rules still apply exactly as written.
+
+==================================================
+SECTION 10: ESCALATION PROCESS AND SLAs FOR RESPONSES
+==================================================
+
+10.1 Escalation triggers (any plan)
+- Customer threatens legal action or a chargeback.
+- Customer reports data loss, data exposure or a security concern.
+- Customer is abusive towards staff (follow Section 12).
+- Refund requested above USD 150.
+- Third contact about the same unresolved issue.
+- Churn Risk Score 75 percent or higher.
+
+10.2 Escalation timing
+- Basic: manager review within 1 business day.
+- Pro: manager review within 8 business hours.
+- Enterprise: manager review within 1 hour.
+- Legal, security or data-loss cases: manager and Legal notified immediately.
+
+10.3 Handover notes
+Every escalation must include: customer name and plan, issue summary, what was already offered, customer sentiment, Churn Risk Score, and a recommended next action.
+
+10.4 Chargebacks
+If a customer files a chargeback while a refund request is open, process the approved refund immediately and notify the Support Manager. Do not argue with the customer about the chargeback.
+
+==================================================
+SECTION 11: COMMUNICATION GUIDELINES FOR DRAFT REPLIES
+==================================================
+
+11.1 Tone by situation
+- Angry customer: apologise first, acknowledge the specific problem, state exactly what will be done and by when, avoid jargon, avoid defensiveness.
+- Silent churn customer: be warm, answer the actual question fully, then ask one gentle question about what is not working, then mention a suitable offer.
+- Normal how-to ticket: be clear, concise and friendly with step-by-step help.
+
+11.2 Required elements in an apology or win-back email
+1. Personal greeting with the customer's name.
+2. A sincere apology for the specific issue (not generic).
+3. The resolution (refund, credit or fix), with exact amounts and timelines.
+4. A single, clear next step.
+5. A contact path to a named person for Enterprise customers.
+
+11.3 Things to avoid in writing
+- Blaming the customer.
+- Promising something outside this handbook.
+- Phrases such as "as per our policy" without explaining what the policy means for them.
+- Mentioning the Churn Risk Score or internal tools.
+- Over-apologising; one clear apology is enough.
+
+11.4 Length
+Customer emails should normally be 100 to 180 words. Enterprise and legal-sensitive replies may be longer but must remain clear.
+
+==================================================
+SECTION 12: ABUSIVE CUSTOMERS AND SPECIAL CASES
+==================================================
+
+12.1 Abuse
+Strong frustration is allowed. Threats, hate speech, or personal insults are not. Give one polite warning. If the abuse continues, escalate to the Support Manager, who may restrict communication to email only. Refund eligibility is never removed because of rudeness; it is decided only by the rules above.
+
+12.2 Customers claiming prior promises
+If a customer says an agent promised something that is not in the account notes, do not confirm it. Apologise for any confusion, review the notes with a manager, and decide based on this handbook and the evidence.
+
+12.3 Customers who are leaving anyway
+If the customer firmly wants to leave, process the cancellation, confirm the end date, offer a data export, and thank them. Leave the door open for a win-back offer (7.3).
+
+12.4 Non-profit and education customers
+Non-profit and education customers receive 20 percent off the list price at signup. This discount is not stackable with the Basic retention discount (7.1) but is stackable with downtime credits.
+
+12.5 Currency and taxes
+Refunds are returned in the original billing currency. Taxes charged on a refunded amount are refunded in full.
+
+12.6 Data export and deletion
+Customers can export all their data at any time for free. Deletion requests are completed within 30 days. Data export and deletion must never be delayed because of an open billing dispute.
+
+==================================================
+SECTION 13: DECISION GUIDE (QUICK LOOKUP)
+==================================================
+
+13.1 Eligibility quick reference
+- Duplicate charge verified: Eligible for instant refund plus 1 free month (Section 3.1). Any plan, agent can approve.
+- Outage over 4 hours on Pro: Eligible for SLA credit by uptime (Section 5.3).
+- Outage over 4 hours on Basic: Eligible for 5 percent goodwill credit (Section 5.2).
+- Outage over 72 hours on any plan: Eligible to request full month refund with manager approval (Section 5.5).
+- Basic customer wants to cancel: Offer 20 percent off for 3 months (Section 7.1).
+- Pro customer wants to cancel: Offer one retention option from Section 7.2.
+- Enterprise customer wants anything: Escalate to manager within 1 hour (Section 8.1).
+- Refund request more than 60 days after the charge with no platform error: Not eligible automatically; manager exception or 5 percent goodwill credit (Section 4.3).
+- New customer within 14 days under 50 percent usage: Eligible for full refund of the first payment (Section 4.2).
+- Annual customer within 30 days under 50 percent usage: Eligible for full refund (Section 4.5).
+- Three or more failed payments in 30 days: High-risk account, offer a payment-plan call (Section 6.3).
+- Chargeback threatened: Escalate to manager (Section 10.1).
+- Data loss or security concern: Escalate immediately to manager and Legal (Section 10.1).
+
+13.2 Worked examples
+Example A: A Pro customer paying USD 99 was charged twice in March and is angry. Result: refund the duplicate USD 99 and add 1 free month (3.1). Agent may approve alone. The reply must apologise and state the refund arrives in 5 to 10 business days.
+
+Example B: A Basic customer politely asks how to export all data and whether there is a cheaper plan. Result: this is a silent churn signal (7.5). Help with the export, answer the plan question, ask what is not working, and offer 20 percent off for 3 months (7.1).
+
+Example C: An Enterprise customer says the platform was down 6 hours, demands a refund and mentions a competitor. Result: mandatory escalation within 1 hour (8.1). The agent acknowledges and apologises but promises nothing. The manager may approve an SLA credit under 5.4 depending on actual monthly uptime.
+
+Example D: A Pro customer asks for a refund of a USD 99 charge made 75 days ago, with no error found. Result: outside the 60-day window (4.3). Not automatically eligible. Offer a goodwill credit up to 5 percent (about USD 4.95) or ask a manager for an exception.
+
+Example E: A Pro customer had 3 outages in 45 days and the uptime this month was 98.2 percent. Result: SLA credit of 25 percent (5.3, uptime between 95.0 and 98.99), and escalate to the Support Manager because of repeated outages (5.6).
+
+Example F: A Basic customer has 4 failed payments in 30 days and says it is the bank's fault. Result: customer-caused unless proven otherwise (6.2). High-risk account (6.3): offer a payment-plan call, extend the grace period by 7 days once, and notify Customer Success.
+
+Example G: A customer was charged USD 29 after cancelling the day before the billing date and wants to leave. Result: refund USD 29 in full (3.4). No free month, since they are leaving.
+
+Example H: A Pro customer in month 2 asks to cancel and demands a USD 99 refund for the previous month, claiming the product is bad, with 80 percent quota used and no platform error. Result: not eligible for a refund (4.3 and 4.4). Offer a retention option (7.2) or a 5 percent goodwill credit. If they still insist, escalate to the Support Manager.
+
+13.3 When the answer is unclear
+If two rules seem to conflict, the more specific rule wins (for example, Enterprise rules over general rules). If still unclear, escalate to the Support Manager and tell the customer a manager is reviewing the case.
+
+==================================================
+SECTION 14: FREQUENTLY ASKED INTERNAL QUESTIONS
+==================================================
+
+Q: Can I give a refund and a free month for a duplicate charge on Enterprise?
+A: The rule in 3.1 applies, but Enterprise customers always require Support Manager approval (8.2). Escalate within 1 hour and recommend the refund plus 1 free month.
+
+Q: Can I offer both 20 percent off and a downtime credit to a Basic customer?
+A: Yes. Retention discount (7.1) and downtime goodwill credit (5.2) are separate and can be combined, because the credit compensates for a platform failure.
+
+Q: A customer wants a refund for an annual plan after 45 days. What can I do?
+A: Per 4.5, refund of unused full months at 50 percent value with manager approval. Otherwise offer a downgrade at renewal or goodwill credit.
+
+Q: What if the customer was already given a goodwill credit in the last 12 months?
+A: Agents cannot give another one (2.1). Escalate to the Support Manager if a further gesture seems justified.
+
+Q: Can I tell the customer they are at risk of churning according to our model?
+A: Never. The score is internal (9.2, 11.3).
+
+Q: What should the Copilot do if the question is not covered by this handbook?
+A: State clearly that the handbook does not cover it, avoid guessing, and recommend escalating to a Support Manager.
+
+Q: Does a high churn score allow me to offer a bigger discount?
+A: No. The score changes priority, not entitlement (9.4). Larger offers always need the approvals in Section 2.
+
+Q: A customer says they will go to a competitor unless we match the price. Can I match it?
+A: No. Price matching is not allowed at agent or manager level. Escalate to the Customer Success Lead (2.3), who can consider custom terms.
+
+Q: Are free months the same as credits?
+A: A free month means no charge for one billing period and counts as 100 percent of one month's charge for approval limits. Credits are a fixed percentage or amount deducted from the next invoice.
+
+Q: How long do credits last?
+A: Credits expire after 12 months if not used. Free months must be used within 6 months of being granted.
+
+END OF HANDBOOK
