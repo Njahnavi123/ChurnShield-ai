@@ -9,6 +9,7 @@ import {
   TrendingUp,
   Layers,
   RefreshCw,
+  ArrowLeft,
 } from 'lucide-react';
 import { API_BASE_URL } from '../lib/constants.js';
 
@@ -40,6 +41,7 @@ export default function ConsoleHeader({
   backendStatus,
   isRefreshing,
   onRefresh,
+  onOverview,
 }) {
   const { totalTickets, criticalCount, avgRiskPct } = kpis;
   const criticalRate =
@@ -91,9 +93,25 @@ export default function ConsoleHeader({
                 <Lock className="h-3 w-3" />
                 INTERNAL USE ONLY — NOT CUSTOMER-FACING
               </span>
+
+              <span className="inline-flex items-center rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-medium text-indigo-200">
+                Support Manager &middot; Demo Workspace
+              </span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {onOverview && (
+                <button
+                  type="button"
+                  onClick={onOverview}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white cursor-pointer"
+                  title="Return to overview landing page"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Overview</span>
+                </button>
+              )}
+
               <div
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${statusMeta.ring}`}
                 title={`FastAPI endpoint: ${API_BASE_URL}`}

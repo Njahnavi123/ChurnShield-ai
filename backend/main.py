@@ -313,6 +313,9 @@ Per Section 9.1, handle within 2 hours (1 hour for Enterprise).
 @app.get("/")
 def root():
     return {"service": "ChurnShield AI", "docs": "/docs", "alert_threshold": ALERT_THRESHOLD}
+@app.get("/healthz")
+def healthz():
+    return {"ok": True}
 
 
 @app.post("/api/test-email")

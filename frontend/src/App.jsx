@@ -1,12 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ConsoleHeader from './components/ConsoleHeader.jsx';
+import LandingPage from './components/LandingPage.jsx';
 import LiveTriageTab from './components/LiveTriageTab.jsx';
 import BenchmarksTab from './components/BenchmarksTab.jsx';
 import CopilotTab from './components/CopilotTab.jsx';
 import { fetchMetrics, fetchTickets } from './lib/api.js';
-import { INITIAL_FORM_STATE } from './lib/constants.js';
+import { DEMO_TICKETS, INITIAL_FORM_STATE } from './lib/constants.js';
+
+function getViewFromHash() {
+  if (typeof window === 'undefined') return 'landing';
+  return window.location.hash === '#console' ? 'console' : 'landing';
+}
 
 export default function App() {
+  const [view, setView] = useState(getViewFromHash);
   const [activeTab, setActiveTab] = useState('triage');
   const [form, setForm] = useState(INITIAL_FORM_STATE);
 
@@ -127,9 +134,55 @@ export default function App() {
     };
   }, [tickets]);
 
+  useEffect(() => {
+    const syncViewFromHash = () => setView(getViewFromHash());
+    window.addEventListener('hashchange', syncViewFromHash);
+    window.addEventListener('popstate', syncViewFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncViewFromHash);
+      window.removeEventListener('popstate', syncViewFromHash);
+    };
+  }, []);
+
+  const handleEnterConsole = useCallback(() => {
+    if (window.location.hash !== '#console') {
+      window.location.hash = '#console';
+    }
+    setView('console');
+  }, []);
+
+  const handleRunCriticalDemo = useCallback(() => {
+    setForm({ ...DEMO_TICKETS.criticalEnterprise });
+    setActiveTab('triage');
+    if (window.location.hash !== '#console') {
+      window.location.hash = '#console';
+    }
+    setView('console');
+  }, []);
+
+  const handleGoToOverview = useCallback(() => {
+    if (window.location.hash) {
+      window.history.pushState(
+        null,
+        '',
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+    setView('landing');
+  }, []);
+
   const handleBackendPing = useCallback((isOnline) => {
     setBackendStatus(isOnline ? 'online' : 'offline');
   }, []);
+
+  if (view === 'landing') {
+    return (
+      <LandingPage
+        onEnterConsole={handleEnterConsole}
+        onRunCriticalDemo={handleRunCriticalDemo}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -140,6 +193,7 @@ export default function App() {
         backendStatus={backendStatus}
         isRefreshing={isRefreshing}
         onRefresh={handleRefreshAll}
+        onOverview={handleGoToOverview}
       />
 
       <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
