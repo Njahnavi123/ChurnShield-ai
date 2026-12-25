@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import ConsoleHeader from './components/ConsoleHeader.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import LiveTriageTab from './components/LiveTriageTab.jsx';
-import BenchmarksTab from './components/BenchmarksTab.jsx';
+import RiskOverviewTab from './components/RiskOverviewTab.jsx';
 import CopilotTab from './components/CopilotTab.jsx';
-import { fetchMetrics, fetchTickets } from './lib/api.js';
+import { fetchTickets } from './lib/api.js';
 import { DEMO_TICKETS, INITIAL_FORM_STATE } from './lib/constants.js';
 
 function getViewFromHash() {
@@ -23,11 +23,6 @@ export default function App() {
   const [selectedTicketId, setSelectedTicketId] = useState(null);
   const [isQueueLoading, setIsQueueLoading] = useState(true);
   const [queueError, setQueueError] = useState('');
-
-  // Metrics State
-  const [metricsData, setMetricsData] = useState(null);
-  const [isMetricsLoading, setIsMetricsLoading] = useState(false);
-  const [metricsError, setMetricsError] = useState('');
 
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -53,45 +48,34 @@ export default function App() {
     }
   }, []);
 
-  const loadMetrics = useCallback(async () => {
-    setIsMetricsLoading(true);
-    setMetricsError('');
-    try {
-      const data = await fetchMetrics();
-      setMetricsData(data);
-      setBackendStatus('online');
-    } catch (err) {
-      setMetricsError(
-        err?.message || 'Unable to fetch benchmark metrics from GET /api/metrics.'
-      );
-    } finally {
-      setIsMetricsLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
     loadTickets();
-    loadMetrics();
-  }, [loadTickets, loadMetrics]);
+  }, [loadTickets]);
 
   const handleRefreshAll = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      await Promise.all([loadTickets({ silent: false }), loadMetrics()]);
+      await loadTickets({ silent: false });
     } finally {
       setIsRefreshing(false);
     }
-  }, [loadTickets, loadMetrics]);
+  }, [loadTickets]);
 
   const handleTabChange = useCallback(
     (tabId) => {
       setActiveTab(tabId);
-      if (tabId === 'benchmarks' && !metricsData && !isMetricsLoading) {
-        loadMetrics();
+      if (tabId === 'risk-overview') {
+        loadTickets({ silent: false });
       }
     },
-    [metricsData, isMetricsLoading, loadMetrics]
+    [loadTickets]
   );
+
+  const handleSelectTicketFromOverview = useCallback((ticket) => {
+    if (!ticket) return;
+    setSelectedTicketId(ticket.id);
+    setActiveTab('triage');
+  }, []);
 
   const handleTicketAnalyzed = useCallback(
     (newTicket) => {
@@ -211,12 +195,14 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'benchmarks' && (
-          <BenchmarksTab
-            metricsData={metricsData}
-            isLoading={isMetricsLoading}
-            error={metricsError}
-            onRetry={loadMetrics}
+        {activeTab === 'risk-overview' && (
+          <RiskOverviewTab
+            tickets={tickets}
+            isLoading={isQueueLoading}
+            error={queueError}
+            onSelectTicketForTriage={handleSelectTicketFromOverview}
+            onGoToTriage={() => setActiveTab('triage')}
+            onRetry={() => loadTickets({ silent: false })}
           />
         )}
 

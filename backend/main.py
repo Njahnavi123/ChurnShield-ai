@@ -4,6 +4,7 @@ Run:  uvicorn main:app --reload --port 8000
 Docs: http://localhost:8000/docs
 """
 import json
+import logging
 import os
 import re
 import smtplib
@@ -22,6 +23,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from groq import Groq
 from pydantic import BaseModel, Field
 
+try:
+    import psycopg
+    from psycopg.types.json import Jsonb
+except ImportError:  # DB support is optional
+    psycopg = None
+
 # --------------------------------------------------------------------------
 # Config & assets
 # --------------------------------------------------------------------------
@@ -32,6 +39,8 @@ GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 SENDER_GMAIL = os.getenv("SENDER_GMAIL", "")
 GMAIL_APP_PASSWORD = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "")
 ALERT_RECIPIENT_GMAIL = os.getenv("ALERT_RECIPIENT_GMAIL", "")
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
 RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
 RESEND_FROM = os.getenv("RESEND_FROM", "ChurnShield AI <onboarding@resend.dev>")
 try:
@@ -47,7 +56,53 @@ MODEL = joblib.load(BASE_DIR / "hybrid_churn_model.pkl")
 METRICS = json.loads((BASE_DIR / "metrics.json").read_text(encoding="utf-8"))
 POLICY = (BASE_DIR / "policy.txt").read_text(encoding="utf-8")
 
-TICKETS: list[dict] = []  # in-memory store (resets when the server restarts)
+TICKETS: list[dict] = []  # in-memory store (used when DATABASE_URL is not set, or as a fallback)
+log = logging.getLogger("churnshield")
+_db_ready = False
+
+
+def _db():
+    # prepare_threshold=None keeps this safe behind Neon's pooled (pgbouncer) endpoint
+    return psycopg.connect(DATABASE_URL, autocommit=True, connect_timeout=10, prepare_threshold=None)
+
+
+def _init_db() -> None:
+    global _db_ready
+    if _db_ready:
+        return
+    with _db() as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS tickets (
+            id TEXT PRIMARY KEY,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            record JSONB NOT NULL)""")
+        conn.execute("CREATE INDEX IF NOT EXISTS tickets_created_idx ON tickets (created_at DESC)")
+    _db_ready = True
+
+
+def save_ticket(record: dict) -> None:
+    if DATABASE_URL and psycopg:
+        try:
+            _init_db()
+            with _db() as conn:
+                conn.execute("INSERT INTO tickets (id, record) VALUES (%s, %s)",
+                             (record["id"], Jsonb(record)))
+            return
+        except Exception as e:
+            log.error("Database save failed, keeping ticket in memory: %s", e)
+    TICKETS.insert(0, record)
+
+
+def load_tickets(limit: int = 50) -> list[dict]:
+    if DATABASE_URL and psycopg:
+        try:
+            _init_db()
+            with _db() as conn:
+                rows = conn.execute(
+                    "SELECT record FROM tickets ORDER BY created_at DESC LIMIT %s", (limit,)).fetchall()
+            return [r[0] for r in rows]
+        except Exception as e:
+            log.error("Database read failed, using in-memory tickets: %s", e)
+    return TICKETS[:limit]
 
 _groq_client = None
 
@@ -67,8 +122,8 @@ def groq_client() -> Groq:
 app = FastAPI(title="ChurnShield AI API", version="1.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,  # must be False when allow_origins is "*"
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -125,6 +180,58 @@ def llm_json(messages: list[dict], temperature: float = 0.0) -> dict:
         raise HTTPException(502, f"Groq API error: {e}")
 
 
+SENTIMENT_SYSTEM = """You rate customer support messages. Return JSON: {"sentiment_urgency": number between 0.05 and 0.99}.
+Scale: angry demands, threats to cancel or switch to a competitor, refund ultimatums = 0.70-0.99. Polite messages that signal possible churn (data export, downgrade, contract or notice-period questions, evaluating other tools) = 0.30-0.60. Normal how-to or praise = 0.05-0.35. Judge only the message text."""
+_sentiment_cache: dict[str, float] = {}
+
+
+ANGRY_WORDS = ("refund", "cancel", "worst", "competitor", "locked", "unacceptable", "furious",
+               "ridiculous", "angry", "immediately", "double charged", "switching", "done with")
+SILENT_WORDS = ("export", "downgrad", "evaluating", "notice period", "contract end", "close the workspace",
+                "close our account", "budget", "other tools", "lower plan", "remove seats")
+
+
+def heuristic_sentiment(text: str) -> float:
+    """Deterministic fallback: depends only on the complaint text."""
+    t = text.lower()
+    angry = sum(w in t for w in ANGRY_WORDS) + min(t.count("!"), 2)
+    silent = sum(w in t for w in SILENT_WORDS)
+    if angry >= 2:
+        return round(min(0.95, 0.70 + 0.05 * angry), 2)
+    if angry == 1 or silent >= 1:
+        return 0.50
+    return 0.20
+
+
+def stable_sentiment(text: str, fallback: float = 0.0) -> tuple[float, str]:
+    """Sentiment from the complaint text alone, so the same complaint always scores the same.
+    Returns (value, source) where source is 'llm', 'cache' or 'heuristic'."""
+    key = " ".join(text.lower().split())
+    if key in _sentiment_cache:
+        return _sentiment_cache[key], "cache"
+    for attempt in range(2):
+        try:
+            resp = groq_client().chat.completions.create(
+                model=LLM_MODEL,
+                messages=[{"role": "system", "content": SENTIMENT_SYSTEM},
+                          {"role": "user", "content": text}],
+                temperature=0,
+                seed=42,
+                response_format={"type": "json_object"},
+                max_tokens=1000,
+                extra_body={"reasoning_effort": "low"},
+            )
+            value = float(json.loads(resp.choices[0].message.content)["sentiment_urgency"])
+            value = round(round(min(0.99, max(0.05, value)) / 0.05) * 0.05, 2)
+            if len(_sentiment_cache) > 2000:
+                _sentiment_cache.clear()
+            _sentiment_cache[key] = value
+            return value, "llm"
+        except Exception as e:
+            log.warning("Stable sentiment attempt %d failed: %s", attempt + 1, e)
+    return heuristic_sentiment(text), "heuristic"  # not cached, so a later request can retry the LLM
+
+
 ANALYZE_SYSTEM = f"""You are ChurnShield AI, an internal assistant for Support Managers.
 Use ONLY the handbook below. Never invent policies, numbers or sections. If the handbook does not cover the case, say so and recommend escalation to a Support Manager.
 
@@ -140,9 +247,10 @@ Return a single JSON object with exactly these keys:
     "sections_cited": list of exact section IDs written like "Section 3.1" (only sections that exist in the handbook),
     "requires_manager_approval": true or false (use Sections 2 and 8),
     "explanation": 1-3 sentences for the Support Manager explaining the verdict with the section IDs.
-- "top_risk_factors": list of 3 to 5 short strings explaining why this customer may churn, based only on the account data and the complaint (for example "3 failed payments in 30 days", "Mentions switching to a competitor", "Polite export request (silent churn signal, Section 7.5)").
+- "top_risk_factors": list of 1 to 4 short strings. Each factor must be a fact stated in the ticket data or the complaint text itself, such as a number from the account fields ("3 failed payments in 30 days", "5 support tickets in 30 days"), something the customer wrote ("Mentions switching to a competitor", "Asks about downgrading"), or a handbook-defined signal that the text clearly shows ("Polite export request (silent churn signal, Section 7.5)"). Do NOT guess or speculate: never use words like "may", "might", "could", "likely", "suggests" or "indicates"; never infer motives, phases or feelings that are not written; never list healthy values (for example 0 failed payments) as risks; never use tenure as a risk unless it is under 3 months. If there are no real risk signals, return ["No strong risk signals in this ticket"].
 - "suggested_reply": a ready-to-send email body to the customer of 100 to 180 words, following Section 11: greet the customer by name, one sincere specific apology (if there is a problem), state the exact resolution allowed by the handbook with amounts and timelines, one clear next step, no blaming, no jargon. For silent-churn tickets, answer the real question and ask one gentle question about what is not working (Section 7.5, 11.1). For Enterprise customers do NOT promise refunds, credits or discounts; say a manager will contact them within 1 hour (Sections 8.1, 8.2). NEVER mention a churn score, risk percentage, or internal tools. Do not include a subject line. Sign off as "The ChurnShield Support Team".
 Reply honesty rules: use exactly the customer name, plan and amounts given in the ticket (never invent a name, plan or amount). Only promise resolutions the handbook allows, and use the handbook's own timelines (for example refunds arrive in 5 to 10 business days, Section 4.6). Do NOT claim technical actions you cannot verify (such as "your account is now unlocked" or "the issue is fixed"); say the team is investigating instead.
+Never assume facts that are not in the ticket (such as product usage, outage duration or charge dates). If a handbook rule depends on a fact you do not have, say in the explanation that it needs to be verified instead of treating the condition as met.
 Base the verdict on the customer's plan, tenure, failed payments and complaint. If a fact needed for a rule is missing (for example exact outage hours or charge dates), state the assumption in the explanation."""
 
 
@@ -188,7 +296,10 @@ def clean_analysis(raw: dict) -> dict:
     factors = raw.get("top_risk_factors") or []
     if isinstance(factors, str):
         factors = [factors]
-    factors = [str(f) for f in factors][:5]
+    speculative = re.compile(r"\b(may|might|could|possibly|likely|probably|perhaps|suggests?|indicates?|appears?)\b", re.I)
+    factors = [str(f).strip() for f in factors if str(f).strip() and not speculative.search(str(f))][:4]
+    if not factors:
+        factors = ["No strong risk signals in this ticket"]
 
     reply = str(raw.get("suggested_reply", "")).strip()
     return {
@@ -310,12 +421,15 @@ Per Section 9.1, handle within 2 hours (1 hour for Enterprise).
 # --------------------------------------------------------------------------
 # Endpoints
 # --------------------------------------------------------------------------
-@app.get("/")
-def root():
-    return {"service": "ChurnShield AI", "docs": "/docs", "alert_threshold": ALERT_THRESHOLD}
 @app.get("/healthz")
 def healthz():
-    return {"ok": True}
+    return {"status": "ok"}
+
+
+@app.get("/")
+def root():
+    return {"service": "ChurnShield AI", "docs": "/docs", "alert_threshold": ALERT_THRESHOLD,
+            "storage": "postgres" if (DATABASE_URL and psycopg) else "memory"}
 
 
 @app.post("/api/test-email")
@@ -336,12 +450,12 @@ def test_email():
 
 @app.get("/api/tickets")
 def get_tickets():
-    return {"tickets": TICKETS}
+    return {"tickets": load_tickets()}
 
 
 @app.get("/api/metrics")
 def get_metrics():
-    return {"benchmarks": METRICS, "tickets": TICKETS}
+    return {"benchmarks": METRICS, "tickets": load_tickets()}
 
 
 @app.post("/api/transcribe")
@@ -382,6 +496,10 @@ def analyze_ticket(ticket: TicketIn):
         analysis = clean_analysis(llm_json(messages))
         wc = word_count(analysis["suggested_reply"])
 
+    # Score input must not depend on the customer name or other fields: re-derive sentiment from the text only
+    sent_value, sent_source = stable_sentiment(ticket.complaint_text)
+    analysis["sentiment_urgency"] = round(sent_value, 3)
+
     # Hybrid ML model: account metrics + TF-IDF on text + sentiment_urgency
     features = pd.DataFrame([{
         "tenure_months": ticket.tenure_months,
@@ -402,6 +520,7 @@ def analyze_ticket(ticket: TicketIn):
         "churn_probability": churn_pct,
         "risk_band": risk_band(churn_pct),
         "sentiment_urgency": analysis["sentiment_urgency"],
+        "sentiment_source": sent_source,
         "policy_verdict": analysis["policy_verdict"],
         "top_risk_factors": analysis["top_risk_factors"],
         "suggested_reply": analysis["suggested_reply"],
@@ -414,13 +533,13 @@ def analyze_ticket(ticket: TicketIn):
     if churn_pct >= ALERT_THRESHOLD * 100:
         record["gmail_alert"] = send_escalation_email(record)
 
-    TICKETS.insert(0, record)  # newest first
+    save_ticket(record)
     return record
 
 
 @app.post("/api/chat")
 def chat(body: ChatIn):
-    recent = TICKETS[:10]
+    recent = load_tickets(10)
     if recent:
         ticket_ctx = "\n".join(
             f"- Ticket {t['id']} | {t['customer']['customer_name']} | {t['customer']['plan_type']} | "
