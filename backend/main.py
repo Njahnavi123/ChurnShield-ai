@@ -17,6 +17,8 @@ from typing import Literal
 import httpx
 import joblib
 import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -537,28 +539,105 @@ def analyze_ticket(ticket: TicketIn):
     return record
 
 
+CHAT_MAX_TICKETS = 500   # how many stored tickets the copilot can search
+CHAT_SHOWN = 12          # how many full tickets are put in front of the LLM
+
+
+def _ticket_line(t: dict) -> str:
+    c = t["customer"]
+    v = t["policy_verdict"]
+    sent = t.get("gmail_alert", {}).get("sent")
+    return (f"- [{t['id']}] {t['created_at'][:16]} | {c['customer_name']} | {c['plan_type']} ${c['monthly_charges']}/mo | "
+            f"tenure {c['tenure_months']}m | failed payments {c['failed_payments']} | tickets 30d {c['support_tickets_30d']} | "
+            f"churn {t['churn_probability']}% ({t['risk_band']}) | verdict: {v['badge']} "
+            f"({', '.join(v['sections_cited']) or 'no sections'}; manager approval: "
+            f"{'yes' if v['requires_manager_approval'] else 'no'}) | alert email sent: {'yes' if sent else 'no'} | "
+            f"risk factors: {'; '.join(t['top_risk_factors'])} | complaint: {t['complaint_text'][:220]}")
+
+
+def _ticket_stats(tickets: list[dict]) -> str:
+    n = len(tickets)
+    bands = {b: sum(t["risk_band"] == b for t in tickets) for b in ("Critical", "High", "Medium", "Low")}
+    plans = {}
+    for t in tickets:
+        plans.setdefault(t["customer"]["plan_type"], []).append(t["churn_probability"])
+    latest = {}
+    for t in tickets:  # newest first, so first seen per customer is the latest
+        latest.setdefault(t["customer"]["customer_name"].lower(), t)
+    at_risk = [t for t in latest.values() if t["risk_band"] in ("High", "Critical")]
+    revenue = sum(t["customer"]["monthly_charges"] for t in at_risk)
+    emails = sum(bool(t.get("gmail_alert", {}).get("sent")) for t in tickets)
+    factors: dict[str, int] = {}
+    for t in tickets:
+        for f in t["top_risk_factors"]:
+            factors[f.lower()] = factors.get(f.lower(), 0) + 1
+    top = sorted(factors.items(), key=lambda kv: -kv[1])[:5]
+    avg = sum(t["churn_probability"] for t in tickets) / n
+    return (f"Summary of ALL {n} stored tickets: average churn risk {avg:.1f}%; "
+            f"by band {bands}; "
+            f"average risk by plan { {k: round(sum(v)/len(v), 1) for k, v in plans.items()} } "
+            f"(ticket counts { {k: len(v) for k, v in plans.items()} }); "
+            f"escalation emails sent {emails}; unique customers at High/Critical risk {len(at_risk)} "
+            f"with ${revenue:,.0f}/month at risk; most common risk factors {top}.")
+
+
+def build_ticket_context(question: str) -> str:
+    tickets = load_tickets(CHAT_MAX_TICKETS)
+    if not tickets:
+        return "(no tickets analyzed yet)"
+    q = question.lower()
+    chosen: dict[str, dict] = {}
+
+    def add(t):
+        if len(chosen) < CHAT_SHOWN:
+            chosen.setdefault(t["id"], t)
+
+    # 1. customers named in the question, 2. band / plan words, 3. TF-IDF relevance, 4. newest tickets
+    for t in tickets:
+        name = t["customer"]["customer_name"].lower().strip()
+        if len(name) >= 2 and re.search(rf"\b{re.escape(name)}\b", q):
+            add(t)
+    for band in ("critical", "high", "medium", "low"):
+        if re.search(rf"\b{band}\b", q):
+            for t in sorted((x for x in tickets if x["risk_band"].lower() == band),
+                            key=lambda x: -x["churn_probability"])[:4]:
+                add(t)
+    for plan in ("basic", "pro", "enterprise"):
+        if re.search(rf"\b{plan}\b", q):
+            for t in sorted((x for x in tickets if x["customer"]["plan_type"].lower() == plan),
+                            key=lambda x: -x["churn_probability"])[:4]:
+                add(t)
+    try:
+        docs = [" ".join([t["customer"]["customer_name"], t["customer"]["plan_type"], t["risk_band"],
+                          t["policy_verdict"]["badge"], t["complaint_text"], " ".join(t["top_risk_factors"])])
+                for t in tickets]
+        vec = TfidfVectorizer(stop_words="english")
+        matrix = vec.fit_transform(docs + [question])
+        sims = cosine_similarity(matrix[-1], matrix[:-1]).ravel()
+        for i in sims.argsort()[::-1][:6]:
+            if sims[i] > 0:
+                add(tickets[i])
+    except ValueError:  # question has no usable words
+        pass
+    for t in tickets[:3]:
+        add(t)
+
+    return (_ticket_stats(tickets) + "\n\nTickets most relevant to the question (not the full list):\n"
+            + "\n".join(_ticket_line(t) for t in chosen.values()))
+
+
 @app.post("/api/chat")
 def chat(body: ChatIn):
-    recent = load_tickets(10)
-    if recent:
-        ticket_ctx = "\n".join(
-            f"- Ticket {t['id']} | {t['customer']['customer_name']} | {t['customer']['plan_type']} | "
-            f"tenure {t['customer']['tenure_months']}m | failed payments {t['customer']['failed_payments']} | "
-            f"churn {t['churn_probability']}% ({t['risk_band']}) | verdict: {t['policy_verdict']['badge']} | "
-            f"complaint: {t['complaint_text'][:300]}"
-            for t in recent
-        )
-    else:
-        ticket_ctx = "(no tickets analyzed yet)"
+    ticket_ctx = build_ticket_context(body.question)
 
     system = f"""You are the ChurnShield Support Copilot for Support Managers.
-Answer ONLY from the handbook and the recent tickets below. Always cite exact section IDs like "Section 3.1" for every rule you use. If the handbook does not cover the question, say so plainly and recommend escalating to a Support Manager; never invent rules, numbers or exceptions. When rules conflict, the more specific rule wins (Section 13.3). If a question needs facts you do not have (such as exact outage hours), say what you assume or ask for it. Be concise: short paragraphs or a few bullets. Never suggest telling a customer their churn score.
+Answer ONLY from the handbook and the ticket data below. You see summary statistics for every stored ticket, but only a selection of individual tickets; if the user asks about a customer or ticket that is not listed, say you could not find it instead of guessing. Always cite exact section IDs like "Section 3.1" for every rule you use. If the handbook does not cover the question, say so plainly and recommend escalating to a Support Manager; never invent rules, numbers or exceptions. When rules conflict, the more specific rule wins (Section 13.3). If a question needs facts you do not have (such as exact outage hours), say what you assume or ask for it. Be concise: short paragraphs or a few bullets. Never suggest telling a customer their churn score.
 
 ===== HANDBOOK START =====
 {POLICY}
 ===== HANDBOOK END =====
 
-===== RECENT ANALYZED TICKETS (newest first) =====
+===== TICKET DATA (statistics over all stored tickets, plus the tickets most relevant to the question) =====
 {ticket_ctx}
 """
     try:
